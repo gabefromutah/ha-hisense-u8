@@ -7,6 +7,7 @@ Picture mode control, content type detection (SDR / HDR / Dolby Vision) and on-s
 ## Features
 
 - **Picture mode select**: read and set the TV's picture mode (Vivid, Standard, Theater Day, Theater Night, Filmmaker, DV IQ, DV Dark, …). The list follows the content type, since Dolby Vision only offers a subset of modes.
+- **Picture settings**: read and set Brightness, Black Level and Dark Detail for the current picture mode.
 - **Content type sensor**: reports `SDR`, `HDR` or `Dolby Vision`, read from the TV's own signal flags, including for HDMI sources such as an Apple TV. HDR10+ is reported as `HDR`.
 - **Content type override select**: force SDR / HDR / Dolby Vision instead of `Auto` if you ever need to.
 - **`hisense_u8.notify` action**: on-screen toast notifications through the [Notifications for Android TV](https://play.google.com/store/apps/details?id=de.cyberdream.androidtv.notifications.google) app. If the app's server has been killed by the TV's standby cleanup, it is relaunched over ADB automatically.
@@ -16,6 +17,7 @@ Picture mode control, content type detection (SDR / HDR / Dolby Vision) and on-s
 
 - A Hisense U8-series Google TV (developed against a 2024 U8 75"; other Hisense Google TVs using the same `vendor.vt.hs_av_service` service may work)
 - **Developer options → USB debugging** enabled on the TV, with ADB over the network on port 5555
+- Android's newer **Wireless debugging** (pairing code, random port) is not supported by the ADB library used here. If your TV only offers that, pair a computer with it and run `adb tcpip 5555`; this usually has to be repeated after the TV restarts
 - Optional, for visible notifications: the **Notifications for Android TV** app on the TV and Home Assistant's [Notifications for Android TV](https://www.home-assistant.io/integrations/nfandroidtv/) integration pointed at the same TV IP
 
 ## Installation
@@ -38,6 +40,9 @@ Copy `custom_components/hisense_u8/` into your Home Assistant `config/custom_com
 | Entity | Description |
 |---|---|
 | `select.<name>_picture_mode` | Current picture mode; selecting an option changes it on the TV |
+| `number.<name>_brightness` | The menu's Brightness (the TV's `backlight` key), 0 to 100 |
+| `number.<name>_black_level` | The menu's Black Level (the TV's `brightness` key) |
+| `switch.<name>_dark_detail` | Dark Detail on or off |
 | `select.<name>_content_type` | `Auto` (default), or force `SDR` / `HDR` / `Dolby Vision` |
 | `sensor.<name>_content_type` | Detected (or forced) content type |
 
@@ -61,6 +66,7 @@ Use `hisense_u8.notify` rather than calling the nfandroidtv notify action direct
 Everything runs over ADB shell against the TV's `vendor.vt.hs_av_service.IHisSystemApiAidl/default` binder service:
 
 - **Picture mode**: `getItem {"get_value":"pic_mode"}` / `setItem {"pic_mode":N}`
+- **Picture settings**: `setItem {"backlight":N}`, `{"brightness":N}` or `{"dark_detail":0|1}`, then read back with `get_video_all`, because `setItem` reports success even when the TV ignores the value
 - **Content type**: the same read-only `get_video_all` request the TV's Settings app uses, returning `is_dolby`, `is_hdr`, `is_hdr10_plus` and `pic_mode` in one call. If a firmware ever stops answering it, the integration logs a warning once and falls back to detecting Dolby Vision by briefly setting a DV-incompatible picture mode and restoring it.
 
 The TV remembers a separate picture mode per signal type (SDR, HDR, Dolby Vision), so a mode you set while watching HDR won't carry over to Dolby Vision content.

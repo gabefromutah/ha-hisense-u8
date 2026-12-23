@@ -13,6 +13,16 @@ ADB_SERVICE_NAME = "vendor.vt.hs_av_service.IHisSystemApiAidl/default"
 TRANSACTION_GET = 1  # getItem(String json) -> String
 TRANSACTION_SET = 2  # setItem(String json) -> int
 
+# Picture setting keys, as named by the TV.  They do not match the menu labels:
+# the menu's "Brightness" is "backlight" and its "Black Level" is "brightness".
+KEY_BACKLIGHT = "backlight"
+KEY_BLACK_LEVEL = "brightness"
+KEY_DARK_DETAIL = "dark_detail"
+PICTURE_SETTING_KEYS = (KEY_BACKLIGHT, KEY_BLACK_LEVEL, KEY_DARK_DETAIL)
+
+# How long the TV needs before a changed setting can be read back.
+PICTURE_SETTING_SETTLE_S = 0.7
+
 SCAN_INTERVAL_SECONDS = 30
 ADB_CONNECT_TIMEOUT = 9.0
 ADB_AUTH_TIMEOUT_NOKEY = 1.0

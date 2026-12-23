@@ -15,6 +15,7 @@ from adb_shell.auth.sign_pythonrsa import PythonRSASigner
 
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .const import (
@@ -36,6 +37,8 @@ from .const import (
     NFANDROIDTV_START_WAIT_S,
     PICTURE_MODE_REVERSE_SDR,
     PICTURE_MODE_REVERSE_DV,
+    PICTURE_SETTING_KEYS,
+    PICTURE_SETTING_SETTLE_S,
     SCAN_INTERVAL_SECONDS,
     TRANSACTION_GET,
     TRANSACTION_SET,
@@ -59,7 +62,13 @@ _NFANDROIDTV_POSITIONS: dict[int, str] = {
 }
 
 # Keys requested from the TV's read-only get_video_all query.
-_VIDEO_STATE_KEYS = ("pic_mode", "is_dolby", "is_hdr", "is_hdr10_plus")
+_VIDEO_STATE_KEYS = (
+    "pic_mode",
+    "is_dolby",
+    "is_hdr",
+    "is_hdr10_plus",
+    *PICTURE_SETTING_KEYS,
+)
 
 # How long to cache a probe result before re-probing (seconds).
 _DV_PROBE_TTL = 300  # 5 minutes
@@ -214,6 +223,44 @@ class HisenseU8Coordinator(DataUpdateCoordinator[dict[str, Any]]):
         """Send a picture mode change to the TV."""
         payload = json.dumps({"pic_mode": mode_int}, separators=(",", ":"))
         await self._service_call(TRANSACTION_SET, payload)
+
+    # ------------------------------------------------------------------
+    # Picture settings
+    # ------------------------------------------------------------------
+
+    def picture_setting(self, key: str) -> int | None:
+        """Return the last value the TV reported for a picture setting."""
+        if self.data is None:
+            return None
+        return self.data["picture_settings"].get(key)
+
+    async def async_set_picture_setting(self, key: str, value: int) -> None:
+        """Change a picture setting and confirm that the TV applied it.
+
+        setItem returns 0 even when the TV ignores the value (seen with
+        "backlight"), so read the setting back and retry once.
+        """
+        if key not in PICTURE_SETTING_KEYS:
+            raise ValueError(f"Unsupported picture setting: {key}")
+        payload = json.dumps({key: value}, separators=(",", ":"))
+        actual: int | None = None
+        try:
+            for _ in range(2):
+                await self._service_call(TRANSACTION_SET, payload)
+                await asyncio.sleep(PICTURE_SETTING_SETTLE_S)
+                actual = (await self.async_get_video_state()).get(key)
+                if actual == value:
+                    break
+        except Exception as exc:
+            raise HomeAssistantError(f"Could not set {key} on the TV: {exc}") from exc
+
+        if actual is not None and self.data is not None:
+            self.data["picture_settings"][key] = actual
+            self.async_update_listeners()
+        if actual != value:
+            raise HomeAssistantError(
+                f"The TV did not accept {key}={value} (still {actual})"
+            )
 
     # ------------------------------------------------------------------
     # HDR / Dolby Vision detection
@@ -528,6 +575,11 @@ class HisenseU8Coordinator(DataUpdateCoordinator[dict[str, Any]]):
             "pic_mode_int": pic_mode_int,
             "pic_mode_name": mode_name,
             "hdr_active": hdr_active,
+            "picture_settings": {
+                key: video_state[key]
+                for key in PICTURE_SETTING_KEYS
+                if video_state is not None and key in video_state
+            },
             "is_hdr10_plus": bool(video_state and video_state.get("is_hdr10_plus")),
             "detection_method": "tv_flags" if video_state is not None else "probe",
             "content_type_override": self.content_type_override,
