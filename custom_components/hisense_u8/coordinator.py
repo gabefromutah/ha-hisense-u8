@@ -6,6 +6,7 @@ import json
 import logging
 import os
 import re
+import shlex
 from datetime import timedelta, datetime
 from typing import Any
 
@@ -43,6 +44,8 @@ from .const import (
     SCAN_INTERVAL_SECONDS,
     TRANSACTION_GET,
     TRANSACTION_SET,
+    TV_NOTIFY_COMPONENT,
+    TV_NOTIFY_SHOWN,
 )
 
 # Mode integer used to probe for Dolby Vision: Theater Day (3) is valid in
@@ -53,8 +56,8 @@ _DV_PROBE_MODE = 3
 # one of these we know definitively that DV is not active — no probe needed.
 _SDR_ONLY_MODES: frozenset[int] = frozenset({3, 5, 7, 8, 200})
 
-# hisense_u8.notify takes position 0-4; nfandroidtv wants these names.
-_NFANDROIDTV_POSITIONS: dict[int, str] = {
+# hisense_u8.notify takes position 0-4; both overlay apps want these names.
+_POSITION_NAMES: dict[int, str] = {
     0: "bottom-right",
     1: "bottom-left",
     2: "top-right",
@@ -408,6 +411,26 @@ class HisenseU8Coordinator(DataUpdateCoordinator[dict[str, Any]]):
 
         return entry if entry.state is ConfigEntryState.LOADED else None
 
+    async def async_tv_notify(
+        self, title: str | None, message: str, duration: int, position: int
+    ) -> bool:
+        """Show a message with the TV Notify app. False if the app didn't show it."""
+        cmd = [
+            "am", "broadcast", "--include-stopped-packages", "--receiver-foreground",
+            "-n", TV_NOTIFY_COMPONENT,
+            "--es", "message", message,
+            "--ei", "seconds", str(duration),
+            "--es", "position", _POSITION_NAMES.get(position, "bottom-right"),
+        ]
+        if title:
+            cmd += ["--es", "title", title]
+        # Message text can come from anywhere, so every argument is quoted for the TV's shell
+        output = await self.async_shell(shlex.join(cmd))
+        shown = re.search(rf"\b{TV_NOTIFY_SHOWN}\b", output or "") is not None
+        if not shown:
+            _LOGGER.debug("TV Notify did not show the message: %s", output)
+        return shown
+
     async def async_notify(
         self,
         title: str,
@@ -417,13 +440,19 @@ class HisenseU8Coordinator(DataUpdateCoordinator[dict[str, Any]]):
     ) -> None:
         """Display a notification on the TV screen.
 
-        Tries the ``nfandroidtv`` integration first (Notifications for Android
-        TV companion app), which renders as a visible overlay toast.  If the
+        Tries the TV Notify app first, then the ``nfandroidtv`` integration
+        (Notifications for Android TV companion app), which also renders as a visible overlay toast.  If the
         app's server has been killed it is relaunched over ADB first.  Falls
         back to ``cmd notification post`` via ADB when nfandroidtv is not
         configured or cannot be reached.
         """
         from homeassistant.util import slugify  # local import – avoid circular
+
+        try:
+            if await self.async_tv_notify(title, message, duration, position):
+                return
+        except Exception as exc:  # noqa: BLE001
+            _LOGGER.debug("TV Notify could not be reached: %s", exc)
 
         matching_entry = await self._async_prepare_nfandroidtv()
         if matching_entry is not None:
@@ -438,7 +467,7 @@ class HisenseU8Coordinator(DataUpdateCoordinator[dict[str, Any]]):
                         # nfandroidtv expects position *names*, not ints.
                         "data": {
                             "duration": duration,
-                            "position": _NFANDROIDTV_POSITIONS.get(
+                            "position": _POSITION_NAMES.get(
                                 position, "bottom-right"
                             ),
                         },

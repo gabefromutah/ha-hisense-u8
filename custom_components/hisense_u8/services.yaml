@@ -1,6 +1,6 @@
 notify:
   name: Send TV Notification
-  description: Displays a notification overlay on the Hisense U8 TV via the Notifications for Android TV app, falling back to ADB if unavailable.
+  description: Shows a message on every connected Hisense TV, through the TV Notify or Notifications for Android TV app. To address one TV, send to its notify entity instead.
   fields:
     message:
       name: Message

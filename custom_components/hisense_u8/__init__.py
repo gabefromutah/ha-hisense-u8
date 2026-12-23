@@ -14,6 +14,7 @@ from .coordinator import HisenseU8Coordinator
 _LOGGER = logging.getLogger(__name__)
 
 PLATFORMS: list[Platform] = [
+    Platform.NOTIFY,
     Platform.NUMBER,
     Platform.SELECT,
     Platform.SENSOR,
@@ -52,7 +53,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         title: str = call.data.get("title", "Home Assistant")
         duration: int = call.data.get("duration", 5)
         position: int = call.data.get("position", 0)
-        await coordinator.async_notify(title, message, duration, position)
+        # Every connected TV; the notify entities address one
+        for tv in list(hass.data.get(DOMAIN, {}).values()):
+            if tv.last_update_success:
+                await tv.async_notify(title, message, duration, position)
 
     hass.services.async_register(
         DOMAIN, SERVICE_NOTIFY, _handle_notify, schema=_NOTIFY_SCHEMA

@@ -154,6 +154,16 @@ NFANDROIDTV_START_CMD = (
 NFANDROIDTV_START_WAIT_S = 10.0
 
 # ---------------------------------------------------------------------------
+# "TV Notify": a small overlay app that takes messages from the ADB shell only
+# ---------------------------------------------------------------------------
+
+TV_NOTIFY_COMPONENT = "io.github.gabefromutah.tvnotify/.NotifyReceiver"
+# What its receiver answers once the message is on screen
+TV_NOTIFY_SHOWN = "result=1"
+NOTIFY_ENTITY_SECONDS = 10
+NOTIFY_ENTITY_POSITION = 2  # top right
+
+# ---------------------------------------------------------------------------
 # HA service names
 # ---------------------------------------------------------------------------
 

@@ -53,6 +53,19 @@ Copy `custom_components/hisense_u8/` into your Home Assistant `config/custom_com
 
 ## Notifications
 
+With the **TV Notify** app on the TV, each TV gets a notify entity, so a message can go to one TV:
+
+```yaml
+action: notify.send_message
+target:
+  entity_id: notify.<name>_notification
+data:
+  title: Front door
+  message: Someone is at the door
+```
+
+It shows for 10 seconds at the top right, and fails if the TV didn't show it. TV Notify takes messages from the ADB shell only and needs no network access; allow it to display over other apps. The action below reaches every connected TV, lets you choose the duration and position, and uses TV Notify when it's there:
+
 ```yaml
 action: hisense_u8.notify
 data:
