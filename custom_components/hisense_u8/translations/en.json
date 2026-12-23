@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Connect to Hisense U8 TV",
-        "description": "Enter the TV's IP address. ADB must be enabled under **Settings → Device Preferences → About → Developer options → USB debugging** and ADB over network must be active on port 5555.",
+        "description": "Enter the TV's IP address. ADB must be enabled under **Settings → Device Preferences → About → Developer options → USB debugging** and ADB over network must be active on port 5555. After you submit, accept the prompt on the TV within a minute.",
         "data": {
           "host": "TV IP Address",
           "adb_port": "ADB Port"

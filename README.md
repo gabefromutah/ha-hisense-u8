@@ -30,7 +30,7 @@ Picture mode control, content type detection (SDR / HDR / Dolby Vision) and on-s
 3. Install **Hisense U8 TV** and restart Home Assistant
 4. Go to **Settings → Devices & Services → Add Integration → Hisense U8 TV** and enter the TV's IP
 
-The first connection makes the TV show an **Allow USB debugging?** prompt. Accept it and tick **Always allow from this computer**.
+The first connection makes the TV show an **Allow USB debugging?** prompt. Accept it and tick **Always allow from this computer**. Setup waits up to a minute for that. If no prompt appears, turn USB debugging off and on again on the TV and retry.
 
 ### Manual
 
@@ -65,6 +65,12 @@ data:
 With the nfandroidtv integration set up for the same IP, this shows an overlay toast. If the companion app's server is down, the integration relaunches it over ADB, reloads the nfandroidtv entry and then sends. Without nfandroidtv it falls back to `cmd notification post`, which most TV launchers don't show visibly.
 
 Use `hisense_u8.notify` rather than calling the nfandroidtv notify action directly: only this action restarts the companion app when the TV has killed it.
+
+## Model differences
+
+The TV acknowledges every change, even one it ignores. On one Hisense Google TV running Android 12, changing Dark Detail, Local Dimming, Peak Brightness, Color Temperature, Color Space or Low Blue Light had no effect, while Brightness, Black Level, Contrast, Color, Hue, Sharpness and Dynamic Tone Mapping worked. It was tested in one SDR picture mode only.
+
+Some TVs leave the network a few seconds after they are turned off. Their entities are then unavailable until the TV is on again.
 
 ## How it works
 

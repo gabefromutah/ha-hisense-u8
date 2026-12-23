@@ -11,7 +11,7 @@ from adb_shell.adb_device_async import AdbDeviceTcpAsync
 from homeassistant.config_entries import ConfigFlow, FlowResult
 
 from .const import (
-    ADB_AUTH_TIMEOUT_KEY,
+    ADB_AUTH_TIMEOUT_APPROVAL,
     ADB_AUTH_TIMEOUT_NOKEY,
     ADB_CONNECT_TIMEOUT,
     ADB_KEY_FILENAME,
@@ -65,7 +65,7 @@ async def _async_validate_tv(hass, host: str, port: int) -> str | None:
             priv, pub = await hass.async_add_executor_job(_load_keys)
             signer = PythonRSASigner(pub, priv)
             _LOGGER.debug("Attempting RSA key connect")
-            await device.connect(rsa_keys=[signer], auth_timeout_s=ADB_AUTH_TIMEOUT_KEY)
+            await device.connect(rsa_keys=[signer], auth_timeout_s=ADB_AUTH_TIMEOUT_APPROVAL)
             _LOGGER.debug("RSA key connect succeeded")
 
         _LOGGER.debug("Running pic_mode shell command")

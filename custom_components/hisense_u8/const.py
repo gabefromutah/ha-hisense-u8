@@ -64,6 +64,8 @@ SCAN_INTERVAL_SECONDS = 30
 ADB_CONNECT_TIMEOUT = 9.0
 ADB_AUTH_TIMEOUT_NOKEY = 1.0
 ADB_AUTH_TIMEOUT_KEY = 10.0
+# Setup only: someone has to walk to the TV and accept the prompt
+ADB_AUTH_TIMEOUT_APPROVAL = 60.0
 
 # ---------------------------------------------------------------------------
 # Picture mode maps
