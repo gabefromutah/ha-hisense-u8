@@ -3,15 +3,24 @@ from __future__ import annotations
 
 from typing import Any
 
-from homeassistant.components.switch import SwitchEntity
+from homeassistant.components.switch import SwitchEntity, SwitchEntityDescription
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import DOMAIN, KEY_DARK_DETAIL
+from .const import DOMAIN, KEY_DARK_DETAIL, KEY_TONE_MAPPING
 from .coordinator import HisenseU8Coordinator
+
+SWITCHES: tuple[SwitchEntityDescription, ...] = (
+    SwitchEntityDescription(
+        key=KEY_DARK_DETAIL, name="Dark Detail", icon="mdi:weather-night"
+    ),
+    SwitchEntityDescription(
+        key=KEY_TONE_MAPPING, name="Dynamic Tone Mapping", icon="mdi:tune-variant"
+    ),
+)
 
 
 async def async_setup_entry(
@@ -21,19 +30,25 @@ async def async_setup_entry(
 ) -> None:
     """Set up picture setting switch entities."""
     coordinator: HisenseU8Coordinator = hass.data[DOMAIN][entry.entry_id]
-    async_add_entities([HisenseU8DarkDetailSwitch(coordinator, entry)])
+    async_add_entities(
+        HisenseU8Switch(coordinator, entry, description) for description in SWITCHES
+    )
 
 
-class HisenseU8DarkDetailSwitch(CoordinatorEntity[HisenseU8Coordinator], SwitchEntity):
-    """Switch for the TV's Dark Detail (shadow boost) setting."""
+class HisenseU8Switch(CoordinatorEntity[HisenseU8Coordinator], SwitchEntity):
+    """An on/off picture setting."""
 
     _attr_has_entity_name = True
-    _attr_name = "Dark Detail"
-    _attr_icon = "mdi:weather-night"
 
-    def __init__(self, coordinator: HisenseU8Coordinator, entry: ConfigEntry) -> None:
+    def __init__(
+        self,
+        coordinator: HisenseU8Coordinator,
+        entry: ConfigEntry,
+        description: SwitchEntityDescription,
+    ) -> None:
         super().__init__(coordinator)
-        self._attr_unique_id = f"{entry.entry_id}_{KEY_DARK_DETAIL}"
+        self.entity_description = description
+        self._attr_unique_id = f"{entry.entry_id}_{description.key}"
         self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, entry.entry_id)})
 
     @property
@@ -43,14 +58,14 @@ class HisenseU8DarkDetailSwitch(CoordinatorEntity[HisenseU8Coordinator], SwitchE
 
     @property
     def is_on(self) -> bool | None:
-        """Return whether Dark Detail is on."""
-        value = self.coordinator.picture_setting(KEY_DARK_DETAIL)
+        """Return whether the setting is on."""
+        value = self.coordinator.picture_setting(self.entity_description.key)
         return None if value is None else bool(value)
 
     async def async_turn_on(self, **kwargs: Any) -> None:
-        """Turn Dark Detail on."""
-        await self.coordinator.async_set_picture_setting(KEY_DARK_DETAIL, 1)
+        """Turn the setting on."""
+        await self.coordinator.async_set_picture_setting(self.entity_description.key, 1)
 
     async def async_turn_off(self, **kwargs: Any) -> None:
-        """Turn Dark Detail off."""
-        await self.coordinator.async_set_picture_setting(KEY_DARK_DETAIL, 0)
+        """Turn the setting off."""
+        await self.coordinator.async_set_picture_setting(self.entity_description.key, 0)

@@ -17,8 +17,45 @@ TRANSACTION_SET = 2  # setItem(String json) -> int
 # the menu's "Brightness" is "backlight" and its "Black Level" is "brightness".
 KEY_BACKLIGHT = "backlight"
 KEY_BLACK_LEVEL = "brightness"
+KEY_CONTRAST = "contrast"
+KEY_COLOR = "saturation"
+KEY_HUE = "hue"
+KEY_SHARPNESS = "sharpness"
 KEY_DARK_DETAIL = "dark_detail"
-PICTURE_SETTING_KEYS = (KEY_BACKLIGHT, KEY_BLACK_LEVEL, KEY_DARK_DETAIL)
+KEY_TONE_MAPPING = "dynamic_tone_mapping"
+KEY_LOCAL_DIMMING = "local_dimming"
+KEY_PEAK_BRIGHTNESS = "peaking"
+KEY_COLOR_TEMPERATURE = "color_temp"
+KEY_COLOR_SPACE = "color_space"
+KEY_LOW_BLUE_LIGHT = "low_blue_light"
+
+# Off, Medium and High were checked against the TV's menu; the TV also accepts 1,
+# which leaves Low.
+LEVELS: dict[str, int] = {"Off": 0, "Low": 1, "Medium": 2, "High": 3}
+
+# From the option arrays in the TV's own Settings app.
+COLOR_TEMPERATURES: dict[str, int] = {"Warm1": 0, "Warm2": 1, "Standard": 2, "Cool": 3}
+COLOR_SPACES: dict[str, int] = {"Native": 0, "Auto": 1}
+LOW_BLUE_LIGHT_MODES: dict[str, int] = {"Off": 0, "On": 1, "Auto": 5}
+
+PICTURE_SETTING_KEYS = (
+    KEY_BACKLIGHT,
+    KEY_BLACK_LEVEL,
+    KEY_CONTRAST,
+    KEY_COLOR,
+    KEY_HUE,
+    KEY_SHARPNESS,
+    KEY_DARK_DETAIL,
+    KEY_TONE_MAPPING,
+    KEY_LOCAL_DIMMING,
+    KEY_PEAK_BRIGHTNESS,
+    KEY_COLOR_TEMPERATURE,
+    KEY_COLOR_SPACE,
+    KEY_LOW_BLUE_LIGHT,
+)
+
+# Read-only refresh rate of the current input signal.
+KEY_REFRESH_RATE = "fps"
 
 # How long the TV needs before a changed setting can be read back.
 PICTURE_SETTING_SETTLE_S = 0.7

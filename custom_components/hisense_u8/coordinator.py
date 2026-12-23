@@ -31,6 +31,7 @@ from .const import (
     CONTENT_TYPE_SDR,
     DEFAULT_ADB_PORT,
     DOMAIN,
+    KEY_REFRESH_RATE,
     NFANDROIDTV_DOMAIN,
     NFANDROIDTV_PORT,
     NFANDROIDTV_START_CMD,
@@ -67,6 +68,7 @@ _VIDEO_STATE_KEYS = (
     "is_dolby",
     "is_hdr",
     "is_hdr10_plus",
+    KEY_REFRESH_RATE,
     *PICTURE_SETTING_KEYS,
 )
 
@@ -580,6 +582,7 @@ class HisenseU8Coordinator(DataUpdateCoordinator[dict[str, Any]]):
                 for key in PICTURE_SETTING_KEYS
                 if video_state is not None and key in video_state
             },
+            "refresh_rate": video_state.get(KEY_REFRESH_RATE) if video_state else None,
             "is_hdr10_plus": bool(video_state and video_state.get("is_hdr10_plus")),
             "detection_method": "tv_flags" if video_state is not None else "probe",
             "content_type_override": self.content_type_override,

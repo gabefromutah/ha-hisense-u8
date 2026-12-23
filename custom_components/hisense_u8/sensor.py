@@ -29,7 +29,10 @@ async def async_setup_entry(
 ) -> None:
     """Set up content type sensor."""
     coordinator: HisenseU8Coordinator = hass.data[DOMAIN][entry.entry_id]
-    async_add_entities([HisenseU8ContentTypeSensor(coordinator, entry)])
+    async_add_entities([
+        HisenseU8ContentTypeSensor(coordinator, entry),
+        HisenseU8RefreshRateSensor(coordinator, entry),
+    ])
 
 
 class HisenseU8ContentTypeSensor(CoordinatorEntity[HisenseU8Coordinator], SensorEntity):
@@ -67,3 +70,24 @@ class HisenseU8ContentTypeSensor(CoordinatorEntity[HisenseU8Coordinator], Sensor
         if self.coordinator.data is None:
             return None
         return self.coordinator.data.get("effective_content_type")
+
+
+class HisenseU8RefreshRateSensor(CoordinatorEntity[HisenseU8Coordinator], SensorEntity):
+    """Sensor reporting the refresh rate the TV sees on the current input."""
+
+    _attr_has_entity_name = True
+    _attr_name = "Refresh Rate"
+    _attr_icon = "mdi:monitor-shimmer"
+    _attr_native_unit_of_measurement = "Hz"
+
+    def __init__(self, coordinator: HisenseU8Coordinator, entry: ConfigEntry) -> None:
+        super().__init__(coordinator)
+        self._attr_unique_id = f"{entry.entry_id}_refresh_rate"
+        self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, entry.entry_id)})
+
+    @property
+    def native_value(self) -> int | None:
+        """Return the refresh rate in Hz."""
+        if self.coordinator.data is None:
+            return None
+        return self.coordinator.data.get("refresh_rate")
