@@ -28,6 +28,7 @@ KEY_PEAK_BRIGHTNESS = "peaking"
 KEY_COLOR_TEMPERATURE = "color_temp"
 KEY_COLOR_SPACE = "color_space"
 KEY_LOW_BLUE_LIGHT = "low_blue_light"
+KEY_FREESYNC = "freesync"
 
 # Off, Medium and High were checked against the TV's menu; the TV also accepts 1,
 # which leaves Low.
@@ -52,6 +53,7 @@ PICTURE_SETTING_KEYS = (
     KEY_COLOR_TEMPERATURE,
     KEY_COLOR_SPACE,
     KEY_LOW_BLUE_LIGHT,
+    KEY_FREESYNC,
 )
 
 # Read-only refresh rate of the current input signal.
@@ -59,6 +61,8 @@ KEY_REFRESH_RATE = "fps"
 
 # How long the TV needs before a changed setting can be read back.
 PICTURE_SETTING_SETTLE_S = 0.7
+# Changing FreeSync renegotiates the HDMI signal, so give it longer.
+FREESYNC_SETTLE_S = 4.0
 
 SCAN_INTERVAL_SECONDS = 30
 ADB_CONNECT_TIMEOUT = 9.0

@@ -7,7 +7,7 @@ Picture mode control, content type detection (SDR / HDR / Dolby Vision) and on-s
 ## Features
 
 - **Picture mode select**: read and set the TV's picture mode (Vivid, Standard, Theater Day, Theater Night, Filmmaker, DV IQ, DV Dark, …). The list follows the content type, since Dolby Vision only offers a subset of modes.
-- **Picture settings**: read and set Brightness, Black Level, Contrast, Color, Hue, Sharpness, Dark Detail, Dynamic Tone Mapping, Local Dimming, Peak Brightness, Color Temperature, Color Space and Low Blue Light for the current picture mode.
+- **Picture settings**: read and set Brightness, Black Level, Contrast, Color, Hue, Sharpness, Dark Detail, Dynamic Tone Mapping, Local Dimming, Peak Brightness, Color Temperature, Color Space, Low Blue Light and FreeSync for the current picture mode.
 - **Refresh rate sensor**: the refresh rate of the current input signal.
 - **Content type sensor**: reports `SDR`, `HDR` or `Dolby Vision`, read from the TV's own signal flags, including for HDMI sources such as an Apple TV. HDR10+ is reported as `HDR`.
 - **Content type override select**: force SDR / HDR / Dolby Vision instead of `Auto` if you ever need to.
@@ -45,6 +45,7 @@ Copy `custom_components/hisense_u8/` into your Home Assistant `config/custom_com
 | `number.<name>_black_level` | The menu's Black Level (the TV's `brightness` key) |
 | `number.<name>_contrast`, `_color`, `_hue`, `_sharpness` | The matching menu settings |
 | `switch.<name>_dark_detail`, `_dynamic_tone_mapping` | On or off |
+| `switch.<name>_freesync` | The TV's FreeSync setting. Changing it may blank the screen for a few seconds |
 | `select.<name>_local_dimming`, `_peak_brightness` | Off, Low, Medium or High |
 | `select.<name>_color_temperature`, `_color_space`, `_low_blue_light` | The matching menu settings |
 | `sensor.<name>_refresh_rate` | Refresh rate of the current input, in Hz |
@@ -84,6 +85,14 @@ Use `hisense_u8.notify` rather than calling the nfandroidtv notify action direct
 The TV acknowledges every change, even one it ignores. On one Hisense Google TV running Android 12, changing Dark Detail, Local Dimming, Peak Brightness, Color Temperature, Color Space or Low Blue Light had no effect, while Brightness, Black Level, Contrast, Color, Hue, Sharpness and Dynamic Tone Mapping worked. It was tested in one SDR picture mode only.
 
 Some TVs leave the network a few seconds after they are turned off. Their entities are then unavailable until the TV is on again.
+
+## FreeSync and Brightness
+
+With FreeSync on, a 2024 85" U8 limited Brightness to 75 in an HDR game and ignored anything higher. The TV's log says so: `backlight is adjust to 75 due to FreeSync certification`. With FreeSync off it accepted 100. The refresh rate still followed the game (about 63 to 100 Hz on a 165 Hz signal), so another form of variable refresh rate was still working. If Brightness is refused while FreeSync is on, the error now says why.
+
+The FreeSync value is read from the TV's `freesync` key. Changing it from Home Assistant hasn't been tested yet.
+
+A game console or PC may put the TV back in PC/Game mode when a game starts or HDR changes, so tune that mode for games. HDR and SDR keep separate values.
 
 ## How it works
 

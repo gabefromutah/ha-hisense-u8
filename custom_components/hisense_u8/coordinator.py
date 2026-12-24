@@ -32,13 +32,16 @@ from .const import (
     CONTENT_TYPE_SDR,
     DEFAULT_ADB_PORT,
     DOMAIN,
+    FREESYNC_SETTLE_S,
+    KEY_BACKLIGHT,
+    KEY_FREESYNC,
     KEY_REFRESH_RATE,
     NFANDROIDTV_DOMAIN,
     NFANDROIDTV_PORT,
     NFANDROIDTV_START_CMD,
     NFANDROIDTV_START_WAIT_S,
-    PICTURE_MODE_REVERSE_SDR,
     PICTURE_MODE_REVERSE_DV,
+    PICTURE_MODE_REVERSE_SDR,
     PICTURE_SETTING_KEYS,
     PICTURE_SETTING_SETTLE_S,
     SCAN_INTERVAL_SECONDS,
@@ -248,12 +251,15 @@ class HisenseU8Coordinator(DataUpdateCoordinator[dict[str, Any]]):
         if key not in PICTURE_SETTING_KEYS:
             raise ValueError(f"Unsupported picture setting: {key}")
         payload = json.dumps({key: value}, separators=(",", ":"))
+        settle = FREESYNC_SETTLE_S if key == KEY_FREESYNC else PICTURE_SETTING_SETTLE_S
         actual: int | None = None
+        state: dict[str, int] = {}
         try:
             for _ in range(2):
                 await self._service_call(TRANSACTION_SET, payload)
-                await asyncio.sleep(PICTURE_SETTING_SETTLE_S)
-                actual = (await self.async_get_video_state()).get(key)
+                await asyncio.sleep(settle)
+                state = await self.async_get_video_state()
+                actual = state.get(key)
                 if actual == value:
                     break
         except Exception as exc:
@@ -263,6 +269,10 @@ class HisenseU8Coordinator(DataUpdateCoordinator[dict[str, Any]]):
             self.data["picture_settings"][key] = actual
             self.async_update_listeners()
         if actual != value:
+            if key == KEY_BACKLIGHT and state.get(KEY_FREESYNC):
+                raise HomeAssistantError(
+                    f"The TV limits Brightness to {actual} while FreeSync is on"
+                )
             raise HomeAssistantError(
                 f"The TV did not accept {key}={value} (still {actual})"
             )

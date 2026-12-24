@@ -10,7 +10,7 @@ from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import DOMAIN, KEY_DARK_DETAIL, KEY_TONE_MAPPING
+from .const import DOMAIN, KEY_DARK_DETAIL, KEY_FREESYNC, KEY_TONE_MAPPING
 from .coordinator import HisenseU8Coordinator
 
 SWITCHES: tuple[SwitchEntityDescription, ...] = (
@@ -20,6 +20,8 @@ SWITCHES: tuple[SwitchEntityDescription, ...] = (
     SwitchEntityDescription(
         key=KEY_TONE_MAPPING, name="Dynamic Tone Mapping", icon="mdi:tune-variant"
     ),
+    # Limits Brightness while on; see the README.
+    SwitchEntityDescription(key=KEY_FREESYNC, name="FreeSync", icon="mdi:sync"),
 )
 
 
